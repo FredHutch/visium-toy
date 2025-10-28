@@ -1,0 +1,71 @@
+---
+title: "Visium Plot Overlay Toy Example"
+format: html
+---
+
+```{python}
+#| warning: false
+import squidpy as sq
+import matplotlib.pyplot as plt
+
+# 1. Load a public Visium dataset
+adata = sq.datasets.visium_fluo_adata()
+print(adata)  # Basic info
+
+# Inspect available images and scalefactors
+library_id = list(adata.uns['spatial'].keys())[0]
+adata.uns['spatial'][library_id]['scalefactors']
+```
+
+```{python}
+# Extract image (hires)
+img = adata.uns['spatial'][library_id]['images']['hires']
+
+# Unscaled coordinates
+coords_unscaled = adata.obsm['spatial']
+
+# Display the histology image
+fig, ax = plt.subplots(figsize=(8, 8))
+ax.imshow(img)
+```
+
+```{python}
+# Try plotting directly (we do not want this graph)
+fig, ax = plt.subplots(figsize=(8, 8))
+ax.imshow(img)
+ax.scatter(coords_unscaled[:, 0], coords_unscaled[:, 1],
+           s=30, c='red', alpha=0.6)
+ax.set_title("Misaligned overlay (no scaling)")
+plt.show()
+```
+
+```{python}
+# Get scale factor for hires image
+scale = adata.uns['spatial'][library_id]['scalefactors']['tissue_hires_scalef']
+
+# Apply scaling
+coords_scaled = adata.obsm['spatial'] * scale
+
+# Correct overlay
+fig, ax = plt.subplots(figsize=(8, 8))
+ax.imshow(img)
+ax.scatter(coords_scaled[:, 0], coords_scaled[:, 1],
+           s=30, c='red', alpha=0.6)
+ax.set_title("Correctly aligned overlay (with scaling)")
+# ax.invert_yaxis()  # sometimes needed
+plt.show()
+```
+
+```{python}
+# Overlay gene expression data
+gene = "Gad1"
+fig, ax = plt.subplots(figsize=(8, 8))
+ax.imshow(img)
+sc = ax.scatter(coords_scaled[:, 0], coords_scaled[:, 1],
+                c=adata[:, gene].X.toarray().flatten(),
+                cmap='magma', s=30)
+ax.set_title(f"{gene} expression aligned to tissue")
+# ax.invert_yaxis() 
+plt.colorbar(sc, ax=ax)
+plt.show()
+```
